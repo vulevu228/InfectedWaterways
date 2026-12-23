@@ -15,7 +15,7 @@ fi
 cd "$D"
 for f in live health; do
   curl -sf -m 120 "$API/api/$f" -o "$f.json.tmp"
-  python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert not d.get('error'), d.get('error')" "$f.json.tmp"
+  python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert not d.get('error'), d.get('error'); assert sys.argv[2] != 'live' or d.get('cholera'), 'no cholera data'" "$f.json.tmp" "$f"
   mv "$f.json.tmp" "$f.json"
 done
 printf 'Daily snapshot of the Infected Waterways API for the public map. Overwritten every day; see main for the code.\n' > README.md

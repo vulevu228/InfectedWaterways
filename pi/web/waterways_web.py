@@ -295,6 +295,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     server_version = "waterways"
     sys_version = ""
     protocol_version = "HTTP/1.1"
+    timeout = 120    # s; 2026-12-12: a phone that lost signal kept its thread + database connection for good.
+    #                  Also the limit for sending one answer, so not shorter (big files on a slow phone link).
 
     def log_message(self, fmt, *args):
         pass
@@ -395,6 +397,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+    def process_request_thread(self, request, client_address):
+        # 2026-12-23: every request thread opens its own database connection; close it when the thread ends.
+        # Without this, queries with array columns (live, trace) left it open until Python's garbage collector ran.
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            c = getattr(_local, "conn", None)
+            if c is not None:
+                _local.conn = None
+                c.close()
 
 
 def tailscale_ip():

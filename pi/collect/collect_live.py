@@ -68,6 +68,10 @@ def cholera(c):
     data = [(r["iso_3_code"], r["adm0_viz_n"] or r["adm0_name"].title(), r["date_wk"], int(float(r["cases"] or 0)),
              int(float(r["deaths"] or 0)), r["who_region"], float(r["center_lon"] or 0), float(r["center_lat"] or 0))
             for r in rows if r["iso_3_code"] and r["date_wk"]]
+    # 2026-12-12: ArcGIS can answer an error page with HTTP 200 (= 0 rows); never swap the table for that
+    have = c.execute("SELECT count(*) FROM cholera_week").fetchone()[0]
+    if not data or len(data) < have / 2:
+        raise ValueError(f"cholera file has {len(data)} country-weeks, table has {have}: old data kept")
     with c.transaction():
         c.execute("DELETE FROM cholera_week")   # WHO revises past weeks; the file is small, so replace it
         with c.cursor().copy("COPY cholera_week (iso3, country, week, cases, deaths, who_region, lon, lat) FROM STDIN") as cp:
